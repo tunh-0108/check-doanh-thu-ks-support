@@ -385,7 +385,9 @@ def _process_bank(sheets, kind, hotel, skip_company=False):
         c_time = _find_col(head, "ngày giao dịch")
         c_in = _find_col(head, "phát sinh có")
         c_out = _find_col(head, "phát sinh nợ")
-        subject = _find_label_value(df, hdr, "account name")
+        # Format cũ: "Account name"; format mới (từ 12/2026): "Tên khách hàng/ Customer name: ..."
+        subject = (_find_label_value(df, hdr, "account name")
+                   or _find_label_value(df, hdr, "customer name"))
     else:  # techcombank
         hdr = _find_header(df, ["requesting date", "credit"])
         head = [df.iat[hdr, j] for j in range(df.shape[1])]
@@ -399,7 +401,9 @@ def _process_bank(sheets, kind, hotel, skip_company=False):
     if kind == "bank_vietinbank":
         needed.update({"Số tiền GD": c_amt, "STT": c_stt})
     elif kind == "bank_mb":
-        needed.update({"Phát sinh có": c_in, "Phát sinh nợ": c_out, "STT": c_stt})
+        # Format MB mới không còn cột STT -> không bắt buộc; dòng tổng/footer
+        # vẫn bị loại vì ô ngày giao dịch không đọc được.
+        needed.update({"Phát sinh có": c_in, "Phát sinh nợ": c_out})
     else:
         needed.update({"Có/Credit": c_in, "Nợ/Debit": c_out})
     missing = [k for k, v in needed.items() if v is None]
